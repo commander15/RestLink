@@ -28,7 +28,7 @@ public:
     QJsonObject metaData() const;
     void setMetaData(const QJsonObject &metaData);
 
-    virtual AbstractRequestHandler *createHandler() = 0;
+    virtual AbstractRequestHandler *createHandler(QObject *parent) = 0;
 
 private:
     QJsonObject m_metaData;

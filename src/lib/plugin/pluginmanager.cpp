@@ -161,7 +161,7 @@ void PluginManager::registerPlugin(const QString &name)
  */
 AbstractRequestHandler *PluginManager::createHandler(Plugin *plugin)
 {
-    AbstractRequestHandler *handler = plugin->createHandler();
+    AbstractRequestHandler *handler = plugin->createHandler(qApp);
 
     if (!handler) {
         restlinkWarning() << "failed to create handler for plugin: " << plugin->name();

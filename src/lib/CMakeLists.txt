@@ -1,4 +1,4 @@
-qt_add_library(RestLink ${RestLink_LIBRARY_TYPE})
+qt_add_library(RestLink)
 
 set_target_properties(RestLink PROPERTIES
     OUTPUT_NAME RestLink
@@ -13,16 +13,23 @@ target_include_directories(RestLink
 
 target_compile_definitions(RestLink
     PUBLIC
-        RESTLINK_LIB RESTLINK_${RestLink_LIBRARY_TYPE}
+        RESTLINK_LIB
+        $<IF:$<BOOL:${BUILD_SHARED_LIBS}>,RESTLINK_SHARED,RESTLINK_STATIC>
     PRIVATE
         RESTLINK_BUILD
 )
 
-target_link_libraries(RestLink PUBLIC Qt::Core Qt::Network Bcrypt)
+target_link_libraries(RestLink
+    PUBLIC
+        Qt::Core Qt::Network
+)
 
-if (ZLIB_FOUND)
-    target_compile_definitions(RestLink PUBLIC ZLIB_LIB)
-    target_link_libraries(RestLink PUBLIC ZLIB::ZLIB)
+if (RESTLINK_SUPPORT_COMPRESSION)
+    target_link_libraries(RestLink
+        PRIVATE
+            $<BUILD_LOCAL_INTERFACE:ZLIB::ZLIB>
+            $<BUILD_LOCAL_INTERFACE:zstd::libzstd_static>
+    )
 endif()
 
 configure_file(config.h.in ${CMAKE_CURRENT_SOURCE_DIR}/config.h @ONLY)
@@ -36,7 +43,6 @@ target_headers(RestLink
         parameter.h parameterlist.h pathparameter.h queryparameter.h
         request.h responsebase.h response.h
         header.h body.h
-        compressionutils.h fileutils.h
         abstractrequestinterceptor.h
         abstractrequesthandler.h
     PRIVATE
@@ -54,7 +60,6 @@ target_sources(RestLink
         parameter.cpp pathparameter.cpp queryparameter.cpp
         request.cpp responsebase.cpp response.cpp
         header.cpp body.cpp
-        compressionutils.cpp fileutils.cpp
         abstractrequestinterceptor.cpp
         abstractrequesthandler.cpp
 )
@@ -66,10 +71,10 @@ add_subdirectory(utils)
 
 install(TARGETS RestLink
     EXPORT RestLinkTargets
-    ARCHIVE        DESTINATION lib
-    LIBRARY        DESTINATION lib
-    RUNTIME        DESTINATION bin
-    PUBLIC_HEADER  DESTINATION include/RestLink
+    ARCHIVE        DESTINATION ${QT_DEPLOY_LIB_DIR}
+    LIBRARY        DESTINATION ${QT_DEPLOY_LIB_DIR}
+    RUNTIME        DESTINATION ${QT_DEPLOY_BIN_DIR}
+    PUBLIC_HEADER  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/RestLink
     #PRIVATE_HEADER DESTINATION include/RestLink/private
 )
 

@@ -1,9 +1,9 @@
 target_headers(RestLink
     PUBLIC
-        bcrypt.h
+        compressionutils.h fileutils.h
 )
 
 target_sources(RestLink
     PRIVATE
-        bcrypt.cpp
+        compressionutils.cpp fileutils.cpp
 )
