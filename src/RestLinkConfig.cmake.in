@@ -14,6 +14,12 @@ include(${CMAKE_CURRENT_LIST_DIR}/RestLinkMacros.cmake)
 # Available modules
 set(RESTLINK_MODULES @RESTLINK_MODULES@)
 
+# Finding ZLIB
+find_dependency(ZLIB)
+
+# Finding ZSTD
+find_dependency(ZSTD)
+
 # Find components
 foreach (Module ${RestLink_FIND_COMPONENTS})
     list(FIND RESTLINK_MODULES ${Module} INDEX)
@@ -29,3 +35,7 @@ foreach (Module ${RestLink_FIND_COMPONENTS})
         include(${CMAKE_CURRENT_LIST_DIR}/RestLinkTestTargets.cmake)
     endif()
 endforeach()
+
+# Importing targets
+include(${CMAKE_CURRENT_LIST_DIR}/RestLinkTargets.cmake)
+include(${CMAKE_CURRENT_LIST_DIR}/RestLinkMacros.cmake)

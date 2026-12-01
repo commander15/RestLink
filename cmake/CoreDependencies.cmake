@@ -1,0 +1,38 @@
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
+set(CMAKE_AUTOUIC ON)
+
+set(QT_QML_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/qml)
+set(QML_IMPORT_PATH ${QT_QML_OUTPUT_DIRECTORY} CACHE STRING "" FORCE)
+
+set(Qt_MODULES Core Network)
+
+if (RESTLINK_BUILD_QML)
+    list(APPEND Qt_MODULES Qml)
+
+    if (RESTLINK_BUILD_EXAMPLES)
+        list(APPEND Qt_MODULES Quick)
+    endif()
+endif()
+
+if (RESTLINK_BUILD_TESTS)
+    list(APPEND Qt_MODULES Test)
+endif()
+
+if (RESTLINK_BUILD_TRANSLATIONS)
+    list(APPEND Qt_MODULES LinguistTools)
+endif()
+
+find_package(Qt6 REQUIRED COMPONENTS ${Qt_MODULES})
+
+qt_standard_project_setup(
+    REQUIRES 6.8.0
+    I18N_SOURCE_LANGUAGE      en
+    I18N_TRANSLATED_LANGUAGES ${RESTLINK_LOCALES}
+)
+
+if (Qt6Qml_FOUND)
+    qt_policy(SET QTP0001 NEW)
+endif()
+qt_policy(SET QTP0002 NEW)
+qt_policy(SET QTP0003 NEW)

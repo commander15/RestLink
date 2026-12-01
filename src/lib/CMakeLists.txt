@@ -1,4 +1,4 @@
-qt_add_library(RestLink ${RestLink_LIBRARY_TYPE})
+qt_add_library(RestLink)
 
 set_target_properties(RestLink PROPERTIES
     OUTPUT_NAME RestLink
@@ -13,12 +13,28 @@ target_include_directories(RestLink
 
 target_compile_definitions(RestLink
     PUBLIC
-        RESTLINK_LIB RESTLINK_${RestLink_LIBRARY_TYPE}
+        RESTLINK_LIB
+        $<IF:$<BOOL:${BUILD_SHARED_LIBS}>,RESTLINK_SHARED,RESTLINK_STATIC>
     PRIVATE
         RESTLINK_BUILD
 )
 
-target_link_libraries(RestLink PUBLIC Qt::Core Qt::Network)
+target_link_libraries(RestLink
+    PUBLIC
+        Qt::Core Qt::Network
+    PRIVATE
+        ZLIB::ZLIB
+)
+
+if (ZLIB_FOUND)
+    target_link_libraries(RestLink PRIVATE ZLIB::ZLIB)
+    target_compile_definitions(RestLink PRIVATE ZLIB_LIB)
+endif()
+
+if (zstd_FOUND)
+    target_link_libraries(RestLink PRIVATE zstd::libzstd)
+    target_compile_definitions(RestLink PRIVATE ZSTD_LIB)
+endif()
 
 configure_file(core/config.h.in ${CMAKE_CURRENT_SOURCE_DIR}/core/config.h @ONLY)
 
@@ -35,11 +51,11 @@ add_subdirectory(server)
 
 install(TARGETS RestLink
     EXPORT RestLinkTargets
-    ARCHIVE        DESTINATION lib
-    LIBRARY        DESTINATION lib
-    RUNTIME        DESTINATION bin
-    PUBLIC_HEADER  DESTINATION include/RestLink
-    PRIVATE_HEADER DESTINATION include/RestLink/private
+    ARCHIVE        DESTINATION ${QT_DEPLOY_LIB_DIR}
+    LIBRARY        DESTINATION ${QT_DEPLOY_LIB_DIR}
+    RUNTIME        DESTINATION ${QT_DEPLOY_BIN_DIR}
+    PUBLIC_HEADER  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/RestLink
+    #PRIVATE_HEADER DESTINATION include/RestLink/private
 )
 
 generate_target_headers(RestLink FOLDER RestLink)

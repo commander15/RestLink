@@ -1,7 +1,8 @@
-if (BUILD_SHARED_LIBS)
-    set(RestLink_LIBRARY_TYPE SHARED)
+# Build shared libs
+if (NOT EMSCRIPTEN)
+    option(BUILD_SHARED_LIBS "Build using shared libraries" ON)
 else()
-    set(RestLink_LIBRARY_TYPE STATIC)
+    option(BUILD_SHARED_LIBS "Build using shared libraries" OFF)
 endif()
 
 if (${CMAKE_BUILD_TYPE} STREQUAL "Debug" AND FALSE)
@@ -17,12 +18,11 @@ if (RESTLINK_BUILD_QML)
     add_subdirectory(import)
 endif()
 
-# CLI
 if (RESTLINK_BUILD_CLI)
     add_subdirectory(cli)
 endif()
 
-# CMake Package
+########################### CMake Packaging ###########################
 
 include(CMakePackageConfigHelpers)
 
@@ -35,7 +35,8 @@ if (RESTLINK_BUILD_TESTS)
 endif()
 
 configure_package_config_file(
-    RestLinkConfig.cmake.in RestLinkConfig.cmake
+    RestLinkConfig.cmake.in
+    RestLinkConfig.cmake
     PATH_VARS ROOT
     INSTALL_DESTINATION lib/cmake/RestLink
 )
@@ -51,13 +52,12 @@ install(
     FILES
     ${CMAKE_CURRENT_BINARY_DIR}/RestLinkConfig.cmake
     ${CMAKE_CURRENT_BINARY_DIR}/RestLinkConfigVersion.cmake
-    ${CMAKE_CURRENT_SOURCE_DIR}/RestLinkMacros.cmake
-    ${CMAKE_CURRENT_SOURCE_DIR}/RestLinkGTest.cmake
-    DESTINATION lib/cmake/RestLink
+    RestLinkMacros.cmake
+    DESTINATION ${QT_DEPLOY_LIB_DIR}/cmake/RestLink
 )
 
 install(
     EXPORT RestLinkTargets
     NAMESPACE RestLink::
-    DESTINATION lib/cmake/RestLink
+    DESTINATION ${QT_DEPLOY_LIB_DIR}/cmake/RestLink
 )

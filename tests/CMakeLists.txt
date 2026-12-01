@@ -13,10 +13,4 @@ install(
     PUBLIC_HEADER DESTINATION include/RestLinkTest
 )
 
-install(
-    EXPORT RestLinkTestTargets
-    NAMESPACE RestLink::
-    DESTINATION lib/cmake/RestLink
-)
-
-add_library(RestLink::RestLinkTest ALIAS RestLinkTest)
+# add_subdirectory(core)

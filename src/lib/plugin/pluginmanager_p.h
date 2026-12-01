@@ -14,28 +14,36 @@ class PluginManagerPrivate
 public:
     ~PluginManagerPrivate();
 
-    AbstractRequestHandler *createHandler(Plugin *plugin, QString &errorString);
-
     QList<Plugin *> loadedPlugins;
     QPluginLoader m_loader;
 };
 
-class PluginLoadHelper
+class PluginLoader
 {
 public:
-    PluginLoadHelper();
-    ~PluginLoadHelper();
+    enum LoadMode { SafeMode, UnsafeMode };
 
-    Plugin *load(const QString &name, QString &errorString);
+    PluginLoader(const QString &name, LoadMode mode);
+    ~PluginLoader();
 
-    AbstractRequestHandler *handler();
-    void commit() { m_commit = true; }
+    AbstractRequestHandler *handler() const { return m_handler; }
+    Plugin *plugin() const { return m_plugin; }
+
+    bool loaded() const { return m_plugin != nullptr; }
+    QString errorString() const { return m_errorStr; }
+
+    void commit() { m_registered = true; }
 
 private:
+    bool load(const QString &name, LoadMode mode);
+    bool checkMetadata(const QJsonObject &meta, LoadMode mode, QString &errorString) const;
+
+    Plugin *m_plugin = nullptr;
+    AbstractRequestHandler *m_handler = nullptr;
+    bool m_registered = false;
+
+    QString m_errorStr;
     QPluginLoader m_loader;
-    Plugin *m_plugin;
-    AbstractRequestHandler *m_handler;
-    bool m_commit;
 };
 
 }

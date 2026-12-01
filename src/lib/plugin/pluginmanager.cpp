@@ -49,46 +49,66 @@ QList<Plugin *> PluginManager::loadedPlugins()
 }
 
 /**
+ * @brief Discover and load all available plugins according to mode policies.
+ * @return The list of loaded plugins.
+ */
+QStringList PluginManager::loadAvailablePlugins(LoadMode mode)
+{
+    return loadPlugins(qApp->libraryPaths(), mode);
+}
+
+QStringList PluginManager::loadPlugins(const QStringList &searchPaths, LoadMode mode)
+{
+    QStringList names;
+
+    for (const QString &path : searchPaths) {
+        QDirIterator it(path, QDir::Files, QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+            const QString file = it.next();
+            if (!QLibrary::isLibrary(file))
+                continue;
+
+            Plugin *plugin = nullptr;
+            if (loadPlugin(file, mode, &plugin))
+                names.append(plugin->name());
+        }
+    }
+
+    return names;
+}
+
+/**
  * @brief Load a RestLink plugin according to mode policy.
  * @return True if the plugin has been loaded, False otherwise
  */
-bool PluginManager::loadPlugin(const QString &name, LoadMode mode)
+bool PluginManager::loadPlugin(const QString &name, LoadMode mode, Plugin **plugin)
 {
-    PluginLoadHelper helper;
-    PluginManagerPrivate *d = internal();
+    PluginLoader loader(name, static_cast<PluginLoader::LoadMode>(mode));
 
-    // We try to load the plugin
-    QString errorString;
-    Plugin *plugin = helper.load(name, errorString);
-
-    // If load failed, we just add a warning and return false
-    if (!plugin) {
-        restlinkWarning() << errorString;
+    // If fail to load
+    if (!loader.loaded()) {
+        restlinkWarning() << loader.errorString();
         return false;
     }
 
+    PluginManagerPrivate *d = internal();
+
     // If the plugin is already loaded, we do nothing
-    auto it = std::find_if(d->loadedPlugins.cbegin(), d->loadedPlugins.cend(), [plugin](Plugin *loaded) {
-        return loaded->uuid() == plugin->uuid();
+    auto it = std::find_if(d->loadedPlugins.cbegin(), d->loadedPlugins.cend(), [&loader](Plugin *loaded) {
+        return loaded->uuid() == loader.plugin()->uuid();
     });
     if (it != d->loadedPlugins.cend())
         return true;
 
     // We create an handler from the plugin
-    AbstractRequestHandler *handler = helper.handler();
-
-    // If we can't create a handle, we issue a warning with the error that occured
-    if (!handler) {
-        restlinkWarning() << errorString;
-        return false;
-    }
+    AbstractRequestHandler *handler = loader.handler();
 
     // We retrieve supported schemes
     const QStringList handlerSchemes = handler->supportedSchemes();
 
     // We block HTTP/HTTPS plugins
     if (handlerSchemes.contains("http", Qt::CaseInsensitive)) {
-        restlinkWarning() << "an HTTP/HTTPS handler has been detected on '" << plugin->name()
+        restlinkWarning() << "an HTTP/HTTPS handler has been detected on '" << loader.plugin()->name()
         << "' plugin, this is unsuported for security reasons";
         return false;
     }
@@ -111,47 +131,16 @@ bool PluginManager::loadPlugin(const QString &name, LoadMode mode)
         break;
     }
 
-    helper.commit();
-    d->loadedPlugins.append(plugin);
-    restlinkInfo() << plugin->name() << " plugin version " << plugin->version()
+    loader.commit();
+    if (plugin != nullptr)
+        *plugin = loader.plugin();
+
+    d->loadedPlugins.append(loader.plugin());
+    NetworkManager::registerHandler(loader.handler());
+    restlinkInfo() << loader.plugin()->name() << " plugin version " << loader.plugin()->version()
                    << " loaded, supported schemes: " << handlerSchemes.join(", ");
+
     return true;
-}
-
-/**
- * @brief Discover and load all available plugins according to mode policies.
- * @return The list of loaded plugins.
- */
-QStringList PluginManager::loadAvailablePlugins(LoadMode mode)
-{
-    QStringList plugins = discoverPlugins();
-    for (const QString &p : std::as_const(plugins)) {
-        if (!loadPlugin(p, mode))
-            plugins.removeOne(p);
-    }
-    return plugins;
-}
-
-/**
- * @brief Find all available plugins.
- * @return The plugins list.
- * @note The plugin names returned by this method may refers to invalid or insecure plugins.
- */
-QStringList PluginManager::discoverPlugins()
-{
-    static const QStringList pluginsDirs = qApp->libraryPaths();
-
-    QStringList plugins;
-    for (const QString &pluginsDir : pluginsDirs) {
-        QDirIterator it(pluginsDir, QDir::Files, QDirIterator::Subdirectories);
-        while (it.hasNext()) {
-            const QString file = it.next();
-            if (file.contains("restlink", Qt::CaseInsensitive) && QLibrary::isLibrary(file))
-                plugins.append(file);
-        }
-    }
-
-    return plugins;
 }
 
 PluginManagerPrivate *PluginManager::internal()
@@ -168,100 +157,80 @@ PluginManagerPrivate::~PluginManagerPrivate()
         delete loadedPlugins.takeFirst();
 }
 
-AbstractRequestHandler *PluginManagerPrivate::createHandler(Plugin *plugin, QString &errorString)
+PluginLoader::PluginLoader(const QString &name, LoadMode mode)
 {
-    AbstractRequestHandler *handler = plugin->createHandler(qApp);
-
-    if (!handler) {
-        restlinkWarning() << "failed to create handler for plugin: " << plugin->name();
-        return nullptr;
-    }
-
-    const QStringList schemes = handler->supportedSchemes();
-    if (schemes.contains("http", Qt::CaseInsensitive) || schemes.contains("https", Qt::CaseInsensitive)) {
-        restlinkWarning() << "an HTTP/HTTPS handler has been detected on '" << plugin->name()
-        << "' plugin, this is unsuported for security reasons";
-        delete handler;
-        return nullptr;
-    }
-
-    restlinkInfo() << plugin->name() << " plugin loaded, supported schemes: "
-                   << schemes.join(", ");
-    return handler;
+    load(name, mode);
 }
 
-PluginLoadHelper::PluginLoadHelper()
-    : m_plugin(nullptr)
-    , m_handler(nullptr)
-    , m_commit(false) {
-    // If a plugin is already loaded, we unload it first
-    if (m_loader.isLoaded())
-        m_loader.unload();
-}
-
-PluginLoadHelper::~PluginLoadHelper()
+PluginLoader::~PluginLoader()
 {
-    if (m_commit)
+    if (m_registered)
         return;
-
-    // If no commit, we free memory
-
-    if (m_loader.isLoaded())
-        m_loader.unload();
 
     if (m_handler != nullptr)
         delete m_handler;
+
+    if (m_loader.isLoaded())
+        m_loader.unload();
 }
 
-Plugin *PluginLoadHelper::load(const QString &name, QString &errorString)
+bool PluginLoader::load(const QString &name, LoadMode mode)
 {
     m_loader.setFileName(name);
-
-    // If we can't load it, we can't go further
     if (!m_loader.load()) {
-        errorString = "Failed to load plugin: " + name + ' ' + m_loader.errorString();
-        return nullptr;
+        m_errorStr = "Failed to load plugin: " + name + ' ' + m_loader.errorString();
+        return false;
     }
 
-    // Loading meta data
-    const QJsonObject metaData = m_loader.metaData();
-    const QString pluginId = metaData.value("IID").toString();
-    if (pluginId.isEmpty()) {
-        const QString name = metaData.value("name").toString();
-        errorString = "A plugin without IID has been detected and can't be loaded"
-                      + (name.isEmpty() ? "" : ", reported its name as: " + name);
-
+    if (!checkMetadata(m_loader.metaData(), mode, m_errorStr)) {
         m_loader.unload();
-        return nullptr;
+        return false;
     }
 
-    // loading plugin
     m_plugin = reinterpret_cast<Plugin *>(m_loader.instance());
-    if (!m_plugin) {
-        errorString = "Invalid plugin interface for: " + name;
-
+    if (m_plugin == nullptr) {
+        m_errorStr = "Invalid plugin interface for: " + name;
         m_loader.unload();
-        return nullptr;
+        return false;
     }
 
-    m_plugin->setMetaData(metaData.value("MetaData").toObject());
-
-    // We can't identify ? Right, just skip it
-    if (m_plugin->name().isEmpty()) {
-        errorString = "suspect plugin detected: " + m_loader.fileName();
-
+    m_handler = m_plugin->createHandler(qApp);
+    if (m_handler == nullptr) {
+        m_errorStr = name + " plugin can't produce a valid handler";
         m_loader.unload();
-        return nullptr;
+        return false;
     }
 
-    return m_plugin;
+    return true;
 }
 
-AbstractRequestHandler *PluginLoadHelper::handler()
+bool PluginLoader::checkMetadata(const QJsonObject &meta, LoadMode mode, QString &errorString) const
 {
-    if (m_handler == nullptr && m_plugin != nullptr)
-        m_handler = m_plugin->createHandler(qApp);
-    return m_handler;
+    const QString pluginId = meta.value("IID").toString();
+
+    // Checking if an id has been provided
+    if (pluginId.isEmpty()) {
+        errorString = "";
+        return false;
+    }
+
+    // Checking if plugin id match the waited one (safe mode)
+    if (pluginId != RESTLINK_PLUGIN_IID && mode == SafeMode) {
+        errorString = "Pluging reported IID didn't match RestLink one";
+        return false;
+    }
+
+    const QString name = meta.value("name").toString();
+
+    // Checking reported plugin name (safe mode)
+    if (name.isEmpty() && mode == SafeMode) {
+        errorString = "A plugin without IID has been detected and can't be loaded"
+                      + (name.isEmpty() ? "" : ", reported its name as: " + name);
+        return false;
+    }
+
+    // Everything fine !
+    return true;
 }
 
 } // namespace RestLink

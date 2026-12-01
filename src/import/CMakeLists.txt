@@ -24,12 +24,10 @@ target_link_libraries(RestLinkQml PUBLIC Qt::Qml RestLink)
 
 install(
     TARGETS RestLinkQml
-    ARCHIVE DESTINATION qml/RestLink
-    LIBRARY DESTINATION qml/RestLink
-    RUNTIME DESTINATION qml/RestLink
+    ARCHIVE DESTINATION ${QT_DEPLOY_QML_DIR}/RestLink
+    LIBRARY DESTINATION ${QT_DEPLOY_QML_DIR}/RestLink
+    RUNTIME DESTINATION ${QT_DEPLOY_QML_DIR}/RestLink
 )
-
-install(FILES RestLinkQml.cmake DESTINATION lib/cmake/RestLink)
 
 # There is a bug with qt_query_qml_module in WASM
 if (EMSCRIPTEN)
@@ -43,4 +41,4 @@ qt_query_qml_module(RestLinkQml
     PLUGIN_TARGET TARGET
 )
 
-install(FILES ${DIR} ${FILES} ${TYPES} DESTINATION qml/RestLink)
+install(FILES ${DIR} ${FILES} ${TYPES} DESTINATION ${QT_DEPLOY_QML_DIR}/RestLink)

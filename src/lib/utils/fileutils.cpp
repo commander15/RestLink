@@ -19,7 +19,8 @@ QString FileUtils::generateCookieFile()
     QString file = dir + QStringLiteral("/cookies_%1.txt").arg(index++);
     if (!QFile::exists(file)) {
         QFile cookieFile(file);
-        cookieFile.open(QIODevice::WriteOnly);
+        if (!cookieFile.open(QIODevice::WriteOnly))
+            return QString();
     }
 
     return file;
