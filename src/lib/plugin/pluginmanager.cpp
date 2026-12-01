@@ -170,6 +170,31 @@ PluginManagerPrivate::~PluginManagerPrivate()
 
 AbstractRequestHandler *PluginManagerPrivate::createHandler(Plugin *plugin, QString &errorString)
 {
+    global()->d_ptr->discoveryEnabled = enable;
+}
+
+/**
+ * @brief Registers a plugin name manually.
+ *
+ * This will cause the plugin manager attempt to load a plugin,
+ * should be more secure than plugin discovery.
+ *
+ * @param name The name of the plugin to load.
+ */
+void PluginManager::registerPlugin(const QString &name)
+{
+    QStringList *names = &global()->d_ptr->names;
+    if (!names->contains(name))
+        names->append(name);
+}
+
+/**
+ * @brief Creates a handler instance from a plugin.
+ * @param plugin The plugin to instantiate a handler from.
+ * @return A pointer to an AbstractRequestHandler, or nullptr if failed.
+ */
+AbstractRequestHandler *PluginManager::createHandler(Plugin *plugin)
+{
     AbstractRequestHandler *handler = plugin->createHandler(qApp);
 
     if (!handler) {

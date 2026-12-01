@@ -8,7 +8,3 @@ target_link_libraries(RestLinkTest PUBLIC GTest::gtest Qt::Core INTERFACE Qt::Te
 link_libraries(RestLinkTest)
 
 # add_subdirectory(core)
-
-if (RESTLINK_SUPPORT_SQL)
-    add_subdirectory(sql)
-endif()

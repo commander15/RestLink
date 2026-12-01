@@ -9,7 +9,10 @@ set(RESTLINK_LIB_DIR "${RESTLINK_ROOT}/lib")
 set(RESTLINK_MODULES @RESTLINK_MODULES@)
 
 # Finding ZLIB
-find_package(ZLIB)
+find_dependency(ZLIB)
+
+# Finding ZSTD
+find_dependency(ZSTD)
 
 # Find components
 foreach (Module ${RestLink_FIND_COMPONENTS})
@@ -23,3 +26,4 @@ endforeach()
 
 # Importing targets
 include(${CMAKE_CURRENT_LIST_DIR}/RestLinkTargets.cmake)
+include(${CMAKE_CURRENT_LIST_DIR}/RestLinkMacros.cmake)

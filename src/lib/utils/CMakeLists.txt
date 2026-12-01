@@ -1,11 +1,9 @@
 target_headers(RestLink
     PUBLIC
-        fileutils.h
-        compressionutils.h
+        compressionutils.h fileutils.h
 )
 
 target_sources(RestLink
     PRIVATE
-        fileutils.cpp
-        compressionutils.cpp
+        compressionutils.cpp fileutils.cpp
 )

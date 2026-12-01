@@ -1,4 +1,7 @@
+include(FetchContent)
+
 # ZLIB
+set(ZLIB_VERSION 1.3)
 set(BUILD_SHARED_LIBS   OFF)
 set(ZLIB_BUILD_EXAMPLES OFF)
 set(ZLIB_BUILD_TESTS    OFF)
@@ -6,12 +9,14 @@ set(ZLIB_INSTALL        OFF)
 
 FetchContent_Declare(
     ZLIB
-    URL https://zlib.net/fossils/zlib-1.1.3.tar.gz
+    GIT_REPOSITORY https://github.com/madler/zlib.git
+    GIT_TAG v${ZLIB_VERSION}
     EXCLUDE_FROM_ALL
-    FIND_PACKAGE_ARGS 1.1.3
+    FIND_PACKAGE_ARGS ${ZLIB_VERSION} NAMES zlib
 )
 
 # ZSTD
+set(ZSTD_VERSION 1.5.6)
 set(ZSTD_BUILD_COMPRESSION ON)
 set(ZSTD_BUILD_DECOMPRESSION ON)
 set(ZSTD_BUILD_CONTRIB OFF)
@@ -32,10 +37,10 @@ set(ZSTD_LZ4_SUPPORT OFF)
 FetchContent_Declare(
     ZSTD
     GIT_REPOSITORY https://github.com/facebook/zstd.git
-    GIT_TAG v1.5.6
+    GIT_TAG v${ZSTD_VERSION}
     SOURCE_SUBDIR build/cmake
     EXCLUDE_FROM_ALL
-    FIND_PACKAGE_ARGS 1.5.6 NAMES zstd
+    FIND_PACKAGE_ARGS ${ZSTD_VERSION} NAMES zstd
 )
 
 # We find/download them
