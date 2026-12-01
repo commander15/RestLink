@@ -5,6 +5,7 @@
 #include <QtCore/qjsonarray.h>
 #include <QtCore/qfile.h>
 #include <QtCore/qtimer.h>
+#include <QtCore/qelapsedtimer.h>
 
 #include <RestLink/api.h>
 #include <RestLink/request.h>

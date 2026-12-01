@@ -18,9 +18,9 @@ public:
     };
 
     static QList<Plugin *> loadedPlugins();
-    static bool loadPlugin(const QString &name, LoadMode mode = SafeMode);
     static QStringList loadAvailablePlugins(LoadMode mode = SafeMode);
-    static QStringList discoverPlugins();
+    static QStringList loadPlugins(const QStringList &searchPaths, LoadMode mode = SafeMode);
+    static bool loadPlugin(const QString &name, LoadMode mode = SafeMode, Plugin **plugin = nullptr);
 
 private:
     PluginManager();

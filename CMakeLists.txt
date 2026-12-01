@@ -7,14 +7,14 @@ project(RestLink
     HOMEPAGE_URL "commander15.github.io/RestLink-Docs"
 )
 
-option(RESTLINK_BUILD_CLI           ON  "Build CLI tool")
-option(RESTLINK_BUILD_QML           ON  "Build QML Plugin")
-option(RESTLINK_BUILD_TRANSLATIONS  ON  "Build RestLink translations")
-option(RESTLINK_BUILD_DOCS          ON  "Build RestLink documentation")
-option(RESTLINK_BUILD_TESTS         OFF "Build RestLink tests")
-option(RESTLINK_BUILD_EXAMPLES      OFF "Build RestLink Examples")
+option(RESTLINK_BUILD_CLI          "Build CLI tool"               ON)
+option(RESTLINK_BUILD_QML          "Build QML Plugin"             ON)
+option(RESTLINK_BUILD_TRANSLATIONS "Build RestLink translations"  ON)
+option(RESTLINK_BUILD_DOCS         "Build RestLink documentation" ON)
+option(RESTLINK_BUILD_TESTS        "Build RestLink tests"         OFF)
+option(RESTLINK_BUILD_EXAMPLES     "Build RestLink Examples"      OFF)
 
-option(RESTLINK_SUPPORT_COMPRESSION ON  "Build RestLink with compression support")
+option(RESTLINK_SUPPORT_COMPRESSION "Build RestLink with compression support" ON)
 
 set(RESTLINK_LOCALES en fr)
 

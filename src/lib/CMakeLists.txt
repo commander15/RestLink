@@ -22,14 +22,18 @@ target_compile_definitions(RestLink
 target_link_libraries(RestLink
     PUBLIC
         Qt::Core Qt::Network
+    PRIVATE
+        ZLIB::ZLIB
 )
 
-if (RESTLINK_SUPPORT_COMPRESSION)
-    target_link_libraries(RestLink
-        PRIVATE
-            $<BUILD_LOCAL_INTERFACE:ZLIB::ZLIB>
-            $<BUILD_LOCAL_INTERFACE:zstd::libzstd_static>
-    )
+if (ZLIB_FOUND)
+    target_link_libraries(RestLink PRIVATE ZLIB::ZLIB)
+    target_compile_definitions(RestLink PRIVATE ZLIB_LIB)
+endif()
+
+if (zstd_FOUND)
+    target_link_libraries(RestLink PRIVATE zstd::libzstd)
+    target_compile_definitions(RestLink PRIVATE ZSTD_LIB)
 endif()
 
 configure_file(core/config.h.in ${CMAKE_CURRENT_SOURCE_DIR}/core/config.h @ONLY)
@@ -37,31 +41,6 @@ configure_file(core/config.h.in ${CMAKE_CURRENT_SOURCE_DIR}/core/config.h @ONLY)
 target_headers(RestLink
     PUBLIC
         restlink.h
-        global.h config.h debug.h
-        apibase.h api.h
-        requestinterface.h
-        parameter.h parameterlist.h pathparameter.h queryparameter.h
-        request.h responsebase.h response.h
-        header.h body.h
-        abstractrequestinterceptor.h
-        abstractrequesthandler.h
-    PRIVATE
-        apibase_p.h api_p.h
-        parameter_p.h pathparameter_p.h queryparameter_p.h header_p.h body_p.h
-        request_p.h response_p.h
-        abstractrequesthandler_p.h
-)
-
-target_sources(RestLink
-    PRIVATE
-        debug.cpp
-        apibase.cpp api.cpp
-        requestinterface.cpp
-        parameter.cpp pathparameter.cpp queryparameter.cpp
-        request.cpp responsebase.cpp response.cpp
-        header.cpp body.cpp
-        abstractrequestinterceptor.cpp
-        abstractrequesthandler.cpp
 )
 
 add_subdirectory(core)

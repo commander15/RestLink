@@ -32,10 +32,10 @@ public:
 
     QJsonObject metaData() const;
 
+    virtual AbstractRequestHandler *createHandler(QObject *parent) = 0;
+
 protected:
     virtual ~Plugin();
-
-    virtual AbstractRequestHandler *createHandler(QObject *parent) = 0;
 
 private:
     void setMetaData(const QJsonObject &metaData);
@@ -43,7 +43,6 @@ private:
     QJsonObject m_metaData;
 
     friend class PluginManagerPrivate;
-    friend class PluginLoadHelper;
 };
 
 } // namespace RestLink

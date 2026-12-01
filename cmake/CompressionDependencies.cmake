@@ -1,3 +1,7 @@
+find_package(ZLIB 1.1.3 REQUIRED)
+find_package(zstd 1.5.6)
+return()
+
 include(FetchContent)
 
 # ZLIB

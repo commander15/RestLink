@@ -47,11 +47,11 @@ install(
     ${CMAKE_CURRENT_BINARY_DIR}/RestLinkConfig.cmake
     ${CMAKE_CURRENT_BINARY_DIR}/RestLinkConfigVersion.cmake
     RestLinkMacros.cmake
-    DESTINATION lib/cmake/RestLink
+    DESTINATION ${QT_DEPLOY_LIB_DIR}/cmake/RestLink
 )
 
 install(
     EXPORT RestLinkTargets
     NAMESPACE RestLink::
-    DESTINATION lib/cmake/RestLink
+    DESTINATION ${QT_DEPLOY_LIB_DIR}/cmake/RestLink
 )
